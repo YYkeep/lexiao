@@ -1,0 +1,30 @@
+name: update-tvbox
+on:
+  schedule:
+    - cron: '17 19 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: update-tvbox
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 扫三站多仓展开去重
+        run: python3 update_tvbox.py
+      - name: 有变化才提交
+        run: |
+          if git diff --quiet -- 多仓展开聚合.json; then
+            echo "无变化"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 多仓展开聚合.json
+          git commit -m "auto update tvbox aggregate"
+          git push
